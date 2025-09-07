@@ -1,0 +1,235 @@
+--[[
+سكربت لماب steal a brainrot😎🥂
+تم اختراق حمايه anti cheat 😎🥂
+علي ضمانتي😎🥂
+من صنعي طبعا (فارس fo)  😎🥂
+]]
+
+local Players = game:GetService("Players")
+local TweenService = game:GetService("TweenService")
+local player = Players.LocalPlayer
+local savedCFrame = nil
+local running = false
+local tweenSpeedFactor = 20 -- الاصلي (كل ما زودته السرعة تزيد)
+
+-- GUI الاساسي يمعلم
+local ScreenGui = Instance.new("ScreenGui", player:WaitForChild("PlayerGui"))
+local Frame = Instance.new("Frame", ScreenGui)
+Frame.Size = UDim2.new(0, 280, 0, 360)
+Frame.Position = UDim2.new(0.05, 0, 0.25, 0)
+Frame.BackgroundColor3 = Color3.fromRGB(30, 30, 30)
+Frame.Active = true
+Frame.Draggable = true
+Frame.BorderSizePixel = 0
+Frame.BackgroundTransparency = 0.1
+Instance.new("UICorner", Frame).CornerRadius = UDim.new(0, 12)
+
+local function makeButton(text, posY, color)
+    local btn = Instance.new("TextButton", Frame)
+    btn.Size = UDim2.new(1, -20, 0, 40)
+    btn.Position = UDim2.new(0, 10, 0, posY)
+    btn.Text = text
+    btn.BackgroundColor3 = color
+    btn.TextColor3 = Color3.fromRGB(255,255,255)
+    btn.Font = Enum.Font.SourceSansBold
+    btn.TextSize = 18
+    Instance.new("UICorner", btn).CornerRadius = UDim.new(0, 8)
+    return btn
+end
+
+local saveButton = makeButton("📍 حفظ المكان", 10, Color3.fromRGB(60,60,150))
+local moveToButton = makeButton("🏃‍♂️ هروب مطلقين (MoveTo)", 60, Color3.fromRGB(60,150,60))
+local tweenButton = makeButton("⚡ هروب سريع (Tween)", 110, Color3.fromRGB(150,60,60))
+local smartTweenButton = makeButton("🤖 الهروب الذكي (Smart Tween)", 160, Color3.fromRGB(200,120,40))
+local safeTweenButton = makeButton("⚡ Safe Tween (آمن)", 210, Color3.fromRGB(80,150,200))
+local settingsButton = makeButton("⚙️ الإعدادات", 260, Color3.fromRGB(120,120,120))
+
+-- شباك الإعدادات
+local SettingsFrame = Instance.new("Frame", ScreenGui)
+SettingsFrame.Size = UDim2.new(0, 250, 0, 150)
+SettingsFrame.Position = UDim2.new(0.35, 0, 0.25, 0)
+SettingsFrame.BackgroundColor3 = Color3.fromRGB(20, 20, 20)
+SettingsFrame.Visible = false
+Instance.new("UICorner", SettingsFrame).CornerRadius = UDim.new(0, 10)
+
+local speedBox = Instance.new("TextBox", SettingsFrame)
+speedBox.Size = UDim2.new(1, -20, 0, 40)
+speedBox.Position = UDim2.new(0, 10, 0, 20)
+speedBox.PlaceholderText = "القيمة الحالية: "..tostring(tweenSpeedFactor)
+speedBox.Text = ""
+speedBox.BackgroundColor3 = Color3.fromRGB(40,40,40)
+speedBox.TextColor3 = Color3.fromRGB(255,255,255)
+speedBox.Font = Enum.Font.SourceSans
+speedBox.TextSize = 18
+Instance.new("UICorner", speedBox).CornerRadius = UDim.new(0, 8)
+
+local statusLabel = Instance.new("TextLabel", SettingsFrame)
+statusLabel.Size = UDim2.new(1, -10, 0, 25)
+statusLabel.Position = UDim2.new(0, 5, 0, 65)
+statusLabel.Text = "🟢 الوضع الحالي: آمن"
+statusLabel.TextColor3 = Color3.fromRGB(100, 255, 100)
+statusLabel.TextScaled = true
+statusLabel.BackgroundTransparency = 1
+statusLabel.Font = Enum.Font.SourceSansBold
+
+local warning = Instance.new("TextLabel", SettingsFrame)
+warning.Size = UDim2.new(1, -10, 0, 30)
+warning.Position = UDim2.new(0, 5, 0, 100)
+warning.Text = "⚠️ السرعة العالية ممكن تكشفك!"
+warning.TextColor3 = Color3.fromRGB(255, 60, 60)
+warning.TextScaled = true
+warning.BackgroundTransparency = 1
+warning.Font = Enum.Font.SourceSansBold
+
+-- فتح/قفل الإعدادات
+settingsButton.MouseButton1Click:Connect(function()
+    SettingsFrame.Visible = not SettingsFrame.Visible
+end)
+
+-- ملكش دعوه (: 
+speedBox.FocusLost:Connect(function(enterPressed)
+    if enterPressed then
+        local newVal = tonumber(speedBox.Text)
+        if newVal and newVal >= 5 and newVal <= 100 then
+            tweenSpeedFactor = newVal
+            speedBox.PlaceholderText = "القيمة الحالية: "..tostring(tweenSpeedFactor)
+            speedBox.Text = ""
+
+            if tweenSpeedFactor < 30 then
+                statusLabel.Text = "🟢 الوضع الحالي: آمن"
+                statusLabel.TextColor3 = Color3.fromRGB(100, 255, 100)
+            elseif tweenSpeedFactor <= 60 then
+                statusLabel.Text = "🟡 الوضع الحالي: متوسط"
+                statusLabel.TextColor3 = Color3.fromRGB(255, 220, 100)
+            else
+                statusLabel.Text = "🔴 الوضع الحالي: خطير"
+                statusLabel.TextColor3 = Color3.fromRGB(255, 80, 80)
+            end
+        else
+            speedBox.Text = ""
+            speedBox.PlaceholderText = "❌ قيمة مش صالحة (5-100)"
+        end
+    end
+end)
+
+-- حفظ المكان
+saveButton.MouseButton1Click:Connect(function()
+    if player.Character and player.Character:FindFirstChild("HumanoidRootPart") then
+        savedCFrame = player.Character.HumanoidRootPart.CFrame
+        saveButton.Text = "✅ تم الحفظ"
+        task.wait(1.5)
+        saveButton.Text = "📍 حفظ المكان"
+    end
+end)
+
+-- MoveTo بيخليك تجري زي المره المطلقه
+moveToButton.MouseButton1Click:Connect(function()
+    if running then return end
+    if savedCFrame and player.Character and player.Character:FindFirstChild("Humanoid") then
+        running = true
+        local humanoid = player.Character:FindFirstChild("Humanoid")
+        local hrp = player.Character:FindFirstChild("HumanoidRootPart")
+        local targetPos = savedCFrame.Position
+
+        moveToButton.Text = "🏃 جاري الهروب..."
+        while running and (hrp.Position - targetPos).Magnitude > 3 do
+            local step = hrp.Position + (targetPos - hrp.Position).Unit * 5
+            humanoid:MoveTo(step)
+            humanoid.MoveToFinished:Wait()
+            task.wait(0.1)
+        end
+        moveToButton.Text = "🏃‍♂️ هروب المطلقه (MoveTo)"
+        running = false
+    end
+end)
+
+-- Tween عادي
+tweenButton.MouseButton1Click:Connect(function()
+    if running then return end
+    if savedCFrame and player.Character and player.Character:FindFirstChild("HumanoidRootPart") then
+        running = true
+        tweenButton.Text = "⚡ جاري الهروب..."
+
+        local hrp = player.Character:FindFirstChild("HumanoidRootPart")
+        local distance = (hrp.Position - savedCFrame.Position).Magnitude
+        local time = math.clamp(distance / tweenSpeedFactor, 0.5, 10)
+        local tween = TweenService:Create(
+            hrp,
+            TweenInfo.new(time, Enum.EasingStyle.Linear),
+            {CFrame = savedCFrame}
+        )
+        tween:Play()
+        tween.Completed:Wait()
+
+        tweenButton.Text = "⚡ هروب سريع (Tween)"
+        running = false
+    end
+end)
+
+-- Smart Tween 
+smartTweenButton.MouseButton1Click:Connect(function()
+    if running then return end
+    if savedCFrame and player.Character and player.Character:FindFirstChild("HumanoidRootPart") then
+        running = true
+        smartTweenButton.Text = "🤖 جاري الهروب..."
+
+        local hrp = player.Character:FindFirstChild("HumanoidRootPart")
+        local targetPos = savedCFrame.Position
+        local stepSize = 10
+        local distance = (hrp.Position - targetPos).Magnitude
+
+        while distance > 5 and running do
+            local dir = (targetPos - hrp.Position).Unit
+            local nextPos = hrp.Position + dir * math.min(stepSize, distance)
+            local time = (hrp.Position - nextPos).Magnitude / tweenSpeedFactor
+
+            local tween = TweenService:Create(
+                hrp,
+                TweenInfo.new(time, Enum.EasingStyle.Linear),
+                {CFrame = CFrame.new(nextPos)}
+            )
+            tween:Play()
+            tween.Completed:Wait()
+
+            distance = (hrp.Position - targetPos).Magnitude
+            task.wait(0.05)
+        end
+
+        smartTweenButton.Text = "🤖 الهروب الذكي (Smart Tween)"
+        running = false
+    end
+end)
+
+-- Safe Tween 
+safeTweenButton.MouseButton1Click:Connect(function()
+    if running then return end
+    if savedCFrame and player.Character and player.Character:FindFirstChild("HumanoidRootPart") then
+        running = true
+        safeTweenButton.Text = "⚡ جاري النقل الآمن..."
+
+        local hrp = player.Character:FindFirstChild("HumanoidRootPart")
+        local targetPos = savedCFrame.Position
+        local stepSize = 6
+        local distance = (hrp.Position - targetPos).Magnitude
+
+        while distance > 3 and running do
+            local dir = (targetPos - hrp.Position).Unit
+            local nextPos = hrp.Position + dir * math.min(stepSize, distance)
+
+            local time = (hrp.Position - nextPos).Magnitude / tweenSpeedFactor
+            local tween = TweenService:Create(
+                hrp,
+                TweenInfo.new(time, Enum.EasingStyle.Linear),
+                {CFrame = CFrame.new(nextPos)}
+            )
+            tween:Play()
+            tween.Completed:Wait()
+
+            distance = (hrp.Position - targetPos).Magnitude
+            task.wait(0.05)
+        end
+
+        safeTweenButton.Text = "⚡ Safe Tween (آمن)"
+        running = false
+    end
+end)
